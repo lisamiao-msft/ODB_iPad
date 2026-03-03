@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OneDrive iPad - Shell</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background: #fff;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+      .ipad-frame {
+        border-radius: 36px;
+        padding: 16px;
+        background: linear-gradient(145deg, #2a2a2a 0%, #1a1a1a 50%, #0f0f0f 100%);
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.08) inset;
+        position: relative;
+      }
+      .ipad-bezel {
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(0,0,0,0.4);
+      }
+      .ipad-camera {
+        position: absolute;
+        top: calc(50% - 2px);
+        right: 11px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #0a0a0a;
+        box-shadow: inset 0 0 2px rgba(30,30,50,0.8), 0 0 1px rgba(255,255,255,0.05);
+        z-index: 10;
+      }
+      iframe {
+        display: block;
+        border: 0;
+        width: 1194px;
+        height: 834px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ipad-frame">
+      <div class="ipad-bezel">
+        <div class="ipad-camera"></div>
+        <iframe src="https://beige-cape-46360122.figma.site" title="OneDrive iPad Shell"></iframe>
+      </div>
+    </div>
+  </body>
+</html>
