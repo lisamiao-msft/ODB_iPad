@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OneDrive Prototype</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      font-family: "SF Pro", -apple-system, "Segoe UI", system-ui, sans-serif;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    /* --- Navigation Header (matches Figma NavigationHeader.tsx) --- */
+    .nav-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 60px;
+      background: #fff;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+    }
+
+    /* Left: Avatar */
+    .nav-avatar {
+      display: flex;
+      align-items: center;
+      height: 32px;
+      padding-left: 16px;
+      flex-shrink: 0;
+    }
+
+    .nav-avatar img {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      object-fit: cover;
+    }
+
+    /* Center: Pivot tab bar */
+    .nav-pivots {
+      display: flex;
+      flex: 1 0 0;
+      height: 60px;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .nav-pivot-btn {
+      height: 60px;
+      position: relative;
+      flex-shrink: 0;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      outline: none;
+    }
+
+    .nav-pivot-btn img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    /* Right: spacer (matches Figma) */
+    .nav-spacer {
+      display: flex;
+      height: 48px;
+      align-items: flex-end;
+      padding-right: 6px;
+      padding-top: 8px;
+      flex-shrink: 0;
+      width: 54px;
+    }
+
+    /* --- Iframe Container ---
+       Sits right below the 60px fixed nav.
+       Each iframe is offset -60px to hide the Figma page's
+       own internal nav bar (which sits behind our wrapper nav).
+       The iframe height compensates so nothing is clipped at
+       the bottom. No overlay — iframes get all events directly. */
+    .iframe-container {
+      position: absolute;
+      top: 60px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow: hidden;
+    }
+
+    .iframe-container iframe {
+      position: absolute;
+      top: -60px;
+      left: 0;
+      width: 100%;
+      height: calc(100% + 60px);
+      border: none;
+    }
+
+    .iframe-container iframe.hidden {
+      visibility: hidden;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .iframe-container iframe.visible {
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="nav-header" id="navHeader">
+    <div class="nav-avatar">
+      <img id="avatarImg" alt="" src="" />
+    </div>
+    <div class="nav-pivots" id="navPivots"></div>
+    <div class="nav-spacer"></div>
+  </header>
+
+  <div class="iframe-container" id="iframeContainer"></div>
+
+  <script>
+    (function() {
+      // =============================================================
+      // CONFIGURATION
+      // =============================================================
+
+      // Inactive images exist on every site EXCEPT that pivot's own site.
+      // Active images only exist on their OWN site.
+      var ASSETS_V = '/_assets/v11/';
+      var HOME_ASSET_BASE = 'https://planet-edge-44060393.figma.site' + ASSETS_V;
+      var PEOPLE_ASSET_BASE = 'https://event-chuck-05557464.figma.site' + ASSETS_V;
+
+      var AVATAR_HASH = 'fac99a9e7aa44294144b06ba63eff944640788b5.png';
+
+      var PIVOTS = [
+        { key: 'home',      label: 'Home',      url: 'https://planet-edge-44060393.figma.site', width: 70,  persistent: false,
+          imgInactive: '53c4110b4cbbc2908e67d646cb7400a8c7884a6b.png',
+          imgActive:   '43f8353f8597e00bc80c84f24a5f9f26800570fd.png' },
+        { key: 'myFiles',   label: 'My Files',  url: 'https://fix-radar-02883216.figma.site',   width: 84,  persistent: true,
+          imgInactive: '37d497d771a87e69d6b436a84074b52b820ba51d.png',
+          imgActive:   '02bc93c75d6d640a02b37a8dedbbd107f666953c.png' },
+        { key: 'shared',    label: 'Shared',    url: 'https://rich-zebra-19620678.figma.site',  width: 77,  persistent: true,
+          imgInactive: 'b6da51130d5a78f8cd8d872e93f070e1996a288f.png',
+          imgActive:   'adaddc4c27fbbbbe6ede3a62f0d8475cf4f4e5ca.png' },
+        { key: 'favorites', label: 'Favorites', url: 'https://sign-chip-08076156.figma.site',   width: 90,  persistent: false,
+          imgInactive: '4ee58f33adb12f062b30db2e807959f0eec2cf11.png',
+          imgActive:   '33f5ab5bde634415f318011283262131a803f33f.png' },
+        { key: 'libraries', label: 'Libraries', url: 'https://hem-need-23143330.figma.site',    width: 88,  persistent: true,
+          imgInactive: '4fb32eb95a0db1afe90a0cb26292719e65838171.png',
+          imgActive:   'e017ccaaab3f751d7e89706dd87a7ccab2bfb001.png' },
+        { key: 'people',    label: 'People',    url: 'https://event-chuck-05557464.figma.site', width: 76,  persistent: false,
+          imgInactive: '4f9980b6bd15099b2d87ef40fc4d4d4132c185b1.png',
+          imgActive:   '15aa9dd91c2bf4157fc48d4273597b8f508a6148.png' },
+        { key: 'meetings',  label: 'Meetings',  url: 'https://fix-done-19594612.figma.site',    width: 91,  persistent: false,
+          imgInactive: '9859d1494dc9414918e48c450b118be05773b55e.png',
+          imgActive:   '38947767a0a9180eaa16eed1ea2c06f0e4700166.png' },
+        { key: 'media',     label: 'Media',     url: 'https://mute-rack-29262026.figma.site',   width: 71,  persistent: false,
+          imgInactive: '1286c911e57129afb77c777d2cdb757a02af5be6.png',
+          imgActive:   'cc5958308ae39cfd8199f4f65fea1e8ee3a8bec0.png' },
+        { key: 'offline',   label: 'Offline',   url: 'https://cosmic-stump-83675366.figma.site',width: 75,  persistent: false,
+          imgInactive: 'a408e41373435582c59ccaa0eb3401c5eeda6739.png',
+          imgActive:   'e9daaa3e471806fbd70b7ea006ed27109f7dd749.png' }
+      ];
+
+      var FIGMA_NAV_HEIGHT = 60;
+      var DEFAULT_PIVOT = 'home';
+
+      // =============================================================
+      // STATE
+      // =============================================================
+
+      var activePivotKey = null;
+      var iframeCache = {};
+      var transientIframe = null;
+
+      var navHeader = document.getElementById('navHeader');
+      var navPivots = document.getElementById('navPivots');
+      var container = document.getElementById('iframeContainer');
+
+      // =============================================================
+      // BUILD NAV
+      // =============================================================
+
+      document.getElementById('avatarImg').src = PEOPLE_ASSET_BASE + AVATAR_HASH;
+
+      PIVOTS.forEach(function(pivot) {
+        var btn = document.createElement('button');
+        btn.className = 'nav-pivot-btn';
+        btn.style.width = pivot.width + 'px';
+        btn.setAttribute('aria-label', pivot.label);
+        btn.setAttribute('data-key', pivot.key);
+
+        // Inactive: People site has all except People's own → use Home for People
+        // Active: only on the pivot's OWN site
+        var inactiveBase = (pivot.key === 'people') ? HOME_ASSET_BASE : PEOPLE_ASSET_BASE;
+        var inactiveSrc = inactiveBase + pivot.imgInactive;
+        var activeSrc = pivot.url + ASSETS_V + pivot.imgActive;
+
+        var img = document.createElement('img');
+        img.alt = pivot.label;
+        img.src = inactiveSrc;
+        img.setAttribute('data-inactive-src', inactiveSrc);
+        img.setAttribute('data-active-src', activeSrc);
+        btn.appendChild(img);
+
+        btn.addEventListener('click', function() {
+          switchPivot(pivot.key);
+        });
+
+        navPivots.appendChild(btn);
+      });
+
+      // =============================================================
+      // IFRAME MANAGEMENT
+      // =============================================================
+
+      function createIframe(pivot) {
+        var iframe = document.createElement('iframe');
+        iframe.src = pivot.url;
+        iframe.className = 'hidden';
+        iframe.setAttribute('data-key', pivot.key);
+        // Offset exactly the Figma internal nav height so content
+        // aligns flush with our wrapper nav. No more, no less.
+        iframe.style.top = '-' + FIGMA_NAV_HEIGHT + 'px';
+        iframe.style.height = 'calc(100% + ' + FIGMA_NAV_HEIGHT + 'px)';
+        container.appendChild(iframe);
+        return iframe;
+      }
+
+      function getPivotByKey(key) {
+        for (var i = 0; i < PIVOTS.length; i++) {
+          if (PIVOTS[i].key === key) return PIVOTS[i];
+        }
+        return null;
+      }
+
+      function switchPivot(key) {
+        if (key === activePivotKey) return;
+
+        var pivot = getPivotByKey(key);
+        if (!pivot) return;
+
+        // Hide all persistent iframes
+        Object.keys(iframeCache).forEach(function(k) {
+          iframeCache[k].className = 'hidden';
+        });
+
+        // Remove transient iframe
+        if (transientIframe) {
+          container.removeChild(transientIframe);
+          transientIframe = null;
+        }
+
+        // Show or create target iframe
+        if (pivot.persistent) {
+          if (!iframeCache[key]) {
+            iframeCache[key] = createIframe(pivot);
+          }
+          iframeCache[key].className = 'visible';
+        } else {
+          transientIframe = createIframe(pivot);
+          transientIframe.className = 'visible';
+        }
+
+        // Update button images: active for selected, inactive for rest
+        activePivotKey = key;
+        var buttons = navPivots.querySelectorAll('.nav-pivot-btn');
+        buttons.forEach(function(btn) {
+          var img = btn.querySelector('img');
+          var isActive = btn.getAttribute('data-key') === key;
+          img.src = isActive ? img.getAttribute('data-active-src') : img.getAttribute('data-inactive-src');
+        });
+      }
+
+      // =============================================================
+      // INIT
+      // =============================================================
+
+      switchPivot(DEFAULT_PIVOT);
+
+    })();
+  </script>
+
+</body>
+</html>
